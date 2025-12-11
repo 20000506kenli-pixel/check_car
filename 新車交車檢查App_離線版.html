@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>新車交車驗收清單 (離線版)</title>
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#1e3a8a">
+
+    <style>
+        /* CSS Reset & Basic Styles (取代 Tailwind) */
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background-color: #f3f4f6; color: #1f2937; padding-bottom: 80px; }
+        
+        /* Utility Classes */
+        .hidden { display: none !important; }
+        .flex { display: flex; }
+        .flex-col { flex-direction: column; }
+        .items-center { align-items: center; }
+        .justify-between { justify-content: space-between; }
+        .justify-end { justify-content: flex-end; }
+        .gap-2 { gap: 0.5rem; }
+        .gap-3 { gap: 0.75rem; }
+        
+        /* Header */
+        .header { background-color: #1e3a8a; color: white; padding: 20px; padding-top: 40px; position: sticky; top: 0; z-index: 50; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); }
+        .progress-container { background-color: #1e40af; height: 12px; border-radius: 999px; overflow: hidden; margin-top: 10px; }
+        .progress-bar { background-color: #4ade80; height: 100%; width: 0%; transition: width 0.5s ease-out; }
+        
+        /* Container */
+        .container { max-width: 672px; margin: 0 auto; padding: 16px; }
+        
+        /* Tabs */
+        .tabs-scroll { overflow-x: auto; white-space: nowrap; padding-bottom: 8px; margin: 0 -16px 16px -16px; padding-left: 16px; -ms-overflow-style: none; scrollbar-width: none; }
+        .tabs-scroll::-webkit-scrollbar { display: none; }
+        .tab-btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; margin-right: 8px; border-radius: 9999px; font-size: 14px; font-weight: 500; cursor: pointer; border: 1px solid #e5e7eb; background: white; color: #4b5563; transition: all 0.2s; }
+        .tab-btn.active { background-color: #2563eb; color: white; border-color: #2563eb; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); }
+        
+        /* List Section */
+        .section-card { background: white; border-radius: 12px; box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05); border: 1px solid #f3f4f6; overflow: hidden; margin-bottom: 16px; }
+        .section-header { padding: 16px; background-color: #f9fafb; border-bottom: 1px solid #f3f4f6; display: flex; align-items: center; gap: 12px; }
+        .section-icon { color: #2563eb; }
+        .section-title { font-weight: 700; color: #1f2937; margin: 0; font-size: 16px; }
+        .section-desc { font-size: 12px; color: #6b7280; margin: 2px 0 0 0; }
+        
+        /* Checklist Items */
+        .check-item { padding: 16px; display: flex; gap: 12px; cursor: pointer; border-bottom: 1px solid #f3f4f6; transition: background 0.1s; }
+        .check-item:active { background-color: #eff6ff; }
+        .check-item:last-child { border-bottom: none; }
+        
+        /* Checkbox Box Style */
+        .checkbox-box { width: 24px; height: 24px; border-radius: 4px; border: 2px solid #d1d5db; display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: all 0.2s; background: white; }
+        .check-item.checked .checkbox-box { background-color: #2563eb; border-color: #2563eb; }
+        .check-icon { display: none; color: white; width: 16px; height: 16px; }
+        .check-item.checked .check-icon { display: block; }
+        
+        /* Text Style */
+        .item-text { font-size: 14px; line-height: 1.5; font-weight: 500; color: #1f2937; flex: 1; }
+        .check-item.checked .item-text { text-decoration: line-through; color: #9ca3af; }
+        
+        /* Tags */
+        .tag-critical { display: inline-flex; align-items: center; gap: 4px; font-size: 10px; color: #d97706; background-color: #fffbeb; padding: 2px 6px; border-radius: 4px; font-weight: 700; margin-top: 4px; border: 1px solid #fef3c7; }
+
+        /* Buttons */
+        .btn { display: inline-flex; align-items: center; gap: 4px; padding: 8px 12px; font-size: 12px; border-radius: 8px; cursor: pointer; font-weight: 500; }
+        .btn-white { background: white; color: #4b5563; border: 1px solid #d1d5db; }
+        .btn-blue { background: #2563eb; color: white; border: none; }
+
+        /* Print Styles */
+        @media print {
+            .no-print { display: none !important; }
+            .print-only { display: block !important; }
+            body { background: white; padding: 0; }
+            .section-card { box-shadow: none; border: none; margin-bottom: 24px; }
+            .tabs-scroll { display: none; }
+            .tab-content { display: block !important; }
+            .check-item { page-break-inside: avoid; border-bottom: 1px solid #eee; padding: 10px 0; }
+            .header { position: static; padding: 0; background: none; color: black; box-shadow: none; margin-bottom: 20px; }
+            .progress-container { display: none; }
+            .checkbox-box { border: 2px solid #000; }
+            .check-item.checked .checkbox-box { background: white; }
+            .check-item.checked .check-icon { color: black; }
+            .check-item.checked .item-text { text-decoration: none; color: black; }
+            .header h1 { font-size: 24px; border-bottom: 2px solid black; padding-bottom: 10px; }
+            .print-footer { margin-top: 40px; border-top: 2px solid #ccc; padding-top: 20px; }
+        }
+        .print-only { display: none; }
+    </style>
+</head>
+<body>
+
+    <!-- Header -->
+    <div class="header no-print">
+        <div class="container" style="padding: 0; max-width: 672px; margin: 0 auto;">
+            <h1 style="font-size: 20px; font-weight: 700; margin: 0 0 4px 0;">新車交車驗收 App (離線版)</h1>
+            <div class="flex justify-between" style="font-size: 12px; color: #bfdbfe;">
+                <span id="progress-text">進度: 0%</span>
+                <span id="save-status">已自動儲存</span>
+            </div>
+            <div class="progress-container">
+                <div id="progress-bar" class="progress-bar"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="container">
+        
+        <!-- Actions -->
+        <div class="flex justify-end gap-2 no-print" style="margin-bottom: 16px;">
+            <button onclick="resetAll()" class="btn btn-white">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1 4 1 10 7 10"></polyline><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path></svg>
+                重置
+            </button>
+            <button onclick="window.print()" class="btn btn-blue">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
+                存為 PDF
+            </button>
+        </div>
+
+        <!-- Print Header -->
+        <div class="print-only">
+            <h1>新車交車驗收確認單</h1>
+            <div style="display: flex; gap: 30px; margin-top: 20px; margin-bottom: 20px;">
+                <div>交車日期：__________________</div>
+                <div>車主簽名：__________________</div>
+            </div>
+        </div>
+
+        <!-- Tabs -->
+        <div class="tabs-scroll no-print" id="tabs-container">
+            <!-- Tabs will be injected here via JS -->
+        </div>
+
+        <!-- Content Area -->
+        <div id="content-area">
+            <!-- Lists will be injected here via JS -->
+        </div>
+
+        <!-- Print Footer -->
+        <div class="print-only print-footer">
+            <div style="display: flex; justify-content: space-between;">
+                <div style="width: 45%;">
+                    <p style="font-weight: bold; margin-bottom: 40px;">業務人員簽名：</p>
+                    <div style="border-bottom: 1px solid black;"></div>
+                </div>
+                <div style="width: 45%;">
+                    <p style="font-weight: bold; margin-bottom: 40px;">日期：</p>
+                    <div style="border-bottom: 1px solid black;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Data Structure
+        const data = {
+            docs: {
+                title: "1. 文件核對",
+                desc: "離開前務必確認資料無誤",
+                items: [
+                    { id: "d1", text: "核對車身號碼 (擋風玻璃/車身/行照/保養手冊皆須一致)", critical: true },
+                    { id: "d2", text: "核對引擎號碼 (銘牌/行照)", critical: true },
+                    { id: "d3", text: "確認出廠日期/年式 (如 2024/2025)", critical: true },
+                    { id: "d4", text: "發票金額確認 (是否與實際車價相符)", critical: false },
+                    { id: "d5", text: "完稅證明與規費單據 (牌照稅/燃料稅收據)", critical: false },
+                    { id: "d6", text: "保險生效日確認 (建議交車當下即刻生效)", critical: true },
+                    { id: "d7", text: "保養手冊是否有蓋經銷商與交車中心章", critical: false },
+                    { id: "d8", text: "兩把鑰匙及鑰匙號碼牌 (建議拍照)", critical: false }
+                ]
+            },
+            exterior: {
+                title: "2. 外觀檢查",
+                desc: "請在光線充足處檢查",
+                items: [
+                    { id: "e1", text: "全車烤漆檢查 (45度角檢視波浪紋/色差)", critical: false },
+                    { id: "e2", text: "低處檢查 (保桿下緣、側裙底部)", critical: false },
+                    { id: "e3", text: "鈑金公差 (引擎蓋、尾門縫隙對稱)", critical: false },
+                    { id: "e4", text: "所有玻璃檢查 (小石子裂痕、刮傷)", critical: false },
+                    { id: "e5", text: "輪胎生產週數 (如 3524 代表24年35週)", critical: true },
+                    { id: "e6", text: "輪框外觀 (有無刮痕、運送傷痕)", critical: false },
+                    { id: "e7", text: "車門開關測試 (四門+尾門順暢度)", critical: false }
+                ]
+            },
+            interior: {
+                title: "3. 內裝功能",
+                desc: "實際操作每一顆按鈕",
+                items: [
+                    { id: "i1", text: "檢查里程數 (通常 10~50km 合理)", critical: true },
+                    { id: "i2", text: "冷氣測試 (最冷/最大風，確認無異味)", critical: false },
+                    { id: "i3", text: "車機/音響 (藍芽、CarPlay、觸控)", critical: false },
+                    { id: "i4", text: "全車燈光 (大燈、方向、煞車、閱讀燈)", critical: false },
+                    { id: "i5", text: "電動窗與天窗 (升降順暢、防夾)", critical: false },
+                    { id: "i6", text: "皮椅外觀 (有無刮痕、皺褶)", critical: false },
+                    { id: "i7", text: "內裝頂棚 (是否有髒汙、手指印)", critical: false },
+                    { id: "i8", text: "贈品核對 (隔熱紙、腳踏墊等)", critical: false }
+                ]
+            },
+            engine: {
+                title: "4. 機械引擎",
+                desc: "打開引擎蓋做確認",
+                items: [
+                    { id: "m1", text: "五油三水液面檢查", critical: false },
+                    { id: "m2", text: "引擎室漏油檢查 (手電筒照深處)", critical: true },
+                    { id: "m3", text: "發動怠速測試 (無異常抖動)", critical: false },
+                    { id: "m4", text: "異音聽診 (無尖銳皮帶/金屬聲)", critical: false }
+                ]
+            },
+            rights: {
+                title: "5. 權益保障",
+                desc: "簽名前的最後防線",
+                items: [
+                    { id: "r1", text: "確認檸檬車條款 (符合新版合約)", critical: true },
+                    { id: "r2", text: "瑕疵處置 (瑕疵務必白紙黑字註記)", critical: true },
+                    { id: "r3", text: "索取業務/保養廠緊急聯絡方式", critical: false }
+                ]
+            }
+        };
+
+        // State Management
+        let checkedState = JSON.parse(localStorage.getItem('carChecklist_v2') || '{}');
+        let currentTab = 'docs';
+
+        // Icons SVG strings
+        const icons = {
+            check: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>',
+            alert: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>',
+            file: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>',
+            car: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 16H9m10 0h3v-3.15a1 1 0 0 0-.84-.99L16 11l-2.7-3.6a1 1 0 0 0-.8-.4H5.24a2 2 0 0 0-1.8 1.1l-.8 1.63A6 6 0 0 0 2 12v4.5"></path><path d="M2 12h20"></path><circle cx="7" cy="16" r="2"></circle><circle cx="17" cy="16" r="2"></circle></svg>',
+            settings: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>',
+            engine: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 10h12v4H6z"/><path d="M6 10l-2-2m14 2l2-2m-2 6l2 2M6 14l-2 2"/></svg>',
+            shield: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>'
+        };
+
+        const keyIcons = { docs: icons.file, exterior: icons.car, interior: icons.settings, engine: icons.engine, rights: icons.shield };
+
+        // Initialization
+        function init() {
+            renderTabs();
+            renderContent();
+            updateProgress();
+        }
+
+        function renderTabs() {
+            const container = document.getElementById('tabs-container');
+            let html = '';
+            for (const [key, section] of Object.entries(data)) {
+                const isActive = key === currentTab ? 'active' : '';
+                html += `<div class="tab-btn ${isActive}" onclick="switchTab('${key}')">
+                    ${keyIcons[key]} ${section.title.split('. ')[1]}
+                </div>`;
+            }
+            container.innerHTML = html;
+        }
+
+        function renderContent() {
+            const container = document.getElementById('content-area');
+            let html = '';
+            
+            for (const [key, section] of Object.entries(data)) {
+                const isHidden = key !== currentTab ? 'hidden' : '';
+                // For print, we want all sections to be visible, managed by CSS @media print
+                
+                html += `
+                <div class="section-card tab-content ${isHidden}" id="section-${key}">
+                    <div class="section-header no-print">
+                        <div class="section-icon">${keyIcons[key]}</div>
+                        <div>
+                            <div class="section-title">${section.title}</div>
+                            <div class="section-desc">${section.desc}</div>
+                        </div>
+                    </div>
+                    <div>
+                        ${section.items.map(item => {
+                            const isChecked = checkedState[item.id] ? 'checked' : '';
+                            return `
+                            <div class="check-item ${isChecked}" onclick="toggleCheck('${item.id}', this)">
+                                <div class="checkbox-box">
+                                    <div class="check-icon">${icons.check}</div>
+                                </div>
+                                <div style="flex: 1;">
+                                    <div class="item-text">${item.text}</div>
+                                    ${item.critical ? `<div class="tag-critical">${icons.alert} 重要必檢</div>` : ''}
+                                </div>
+                            </div>
+                            `;
+                        }).join('')}
+                    </div>
+                </div>
+                `;
+            }
+            container.innerHTML = html;
+        }
+
+        function switchTab(key) {
+            currentTab = key;
+            renderTabs(); // Re-render tabs to update active state
+            
+            // Toggle visibility manually to avoid full re-render (better performance)
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.getElementById(`section-${key}`).classList.remove('hidden');
+        }
+
+        function toggleCheck(id, element) {
+            // Toggle State
+            if (checkedState[id]) {
+                delete checkedState[id];
+                element.classList.remove('checked');
+            } else {
+                checkedState[id] = true;
+                element.classList.add('checked');
+            }
+            
+            // Save & Update
+            localStorage.setItem('carChecklist_v2', JSON.stringify(checkedState));
+            updateProgress();
+        }
+
+        function updateProgress() {
+            let total = 0;
+            let checked = 0;
+            
+            for (const section of Object.values(data)) {
+                total += section.items.length;
+                section.items.forEach(item => {
+                    if (checkedState[item.id]) checked++;
+                });
+            }
+            
+            const percent = Math.round((checked / total) * 100);
+            document.getElementById('progress-bar').style.width = percent + '%';
+            document.getElementById('progress-text').innerText = `進度: ${percent}%`;
+        }
+
+        function resetAll() {
+            if (confirm('確定要清除所有勾選紀錄並重置嗎？')) {
+                checkedState = {};
+                localStorage.removeItem('carChecklist_v2');
+                renderContent(); // Full re-render to clear checkboxes
+                updateProgress();
+            }
+        }
+
+        // Run Init
+        init();
+
+    </script>
+</body>
+</html>
